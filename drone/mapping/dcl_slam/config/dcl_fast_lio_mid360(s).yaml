@@ -1,0 +1,156 @@
+# ROS2 参数文件格式：必须包裹在 节点名/ros__parameters 下
+/**:
+  ros__parameters:
+    # ===== DCL-SLAM 后端参数 =====
+    # frames
+    world_frame: "world"                    # 全局坐标系
+    odom_frame: "camera_init"               # 局部坐标系
+
+    # lidar configuration
+    sensor: "livox"                         # 雷达类型: velodyne / livox / ouster
+    n_scan: 4                               # MID-360 有 4 线非重复扫描
+
+    # CPU params
+    onboard_cpu_cores_num: 4                # 机载CPU核数
+    loop_closure_process_interval: 0.01     # 闭环检测间隔（秒）
+    map_publish_interval: 10.0              # 全局地图发布间隔（秒）
+    mapping_process_interval: 0.02          # 优化间隔（秒）
+
+    # keyframe params
+    keyframe_distance_threshold: 0.5        # 关键帧距离阈值（米）
+    keyframe_angle_threshold: 0.2           # 关键帧角度阈值（弧度）
+    save_directory: "maps/site_002"         # 地图包输出目录，实际路径为工作空间 maps/site_002
+
+    # ===== 重定位参数 =====
+    # 调参排查:
+    # - 一直 waiting_for_scan_or_odom: 检查 scan_topic/odom_topic 与 launch remap 是否一致，
+    #   并用 ros2 topic info <topic> -v 确认有 publisher。
+    # - scan_too_small 或 scan_ds_too_small: 降低 min_scan_points，或检查 FAST-LIO 点云发布/下采样是否过稀。
+    # - descriptor_no_match: 适当增大 descriptor_distance_threshold 或 knn_candidates，并确认当前位置在地图覆盖范围内。
+    # - icp 失败或 fitness 过大: 可增大 icp_max_correspondence_distance、icp_max_iterations，
+    #   或放宽 fitness_score_threshold。
+    # - 误匹配: 减小 descriptor_distance_threshold、fitness_score_threshold 或 icp_max_correspondence_distance。
+    relocalization:
+      enable: true                           # 是否启动重定位节点；只发布重定位结果，不会直接重置 FAST-LIO EKF
+      map_directory: "maps/site_002"         # 已构建地图包目录，只读加载 keyframes/descriptors/submaps
+      scan_topic: "drone_0_cloud_registered_body"  # 当前帧点云输入；通常对应 FAST-LIO body frame 点云
+      odom_topic: "drone_0_Odometry"         # 当前 FAST-LIO 里程计输入，用于计算 world->odom 修正
+      world_frame: "world"                   # 重定位输出的全局地图坐标系
+      odom_frame: "camera_init"              # FAST-LIO 局部里程计坐标系；会发布 world->odom_frame TF
+      body_frame: "body"                     # 机体系；用于 relocalization/odometry 的 child_frame_id
+      process_interval: 1.0                  # 重定位周期（秒）；越小重定位越频繁，CPU 占用越高
+      min_scan_points: 300                   # 当前帧最少点数；过高会频繁跳过，过低会让描述子/ICP 不稳定
+      voxel_leaf_size: 0.2                   # 当前帧下采样分辨率（米）；越大越快但细节越少
+
+      icp_max_correspondence_distance: 0.6   # ICP 对应点搜索半径（米）；初值误差大时调大，误匹配多时调小
+      icp_max_iterations: 200                 # ICP 最大迭代次数；调大更慢，但可能更容易收敛
+      fitness_score_threshold: 0.27           # ICP 通过阈值；越小越严格，误匹配少但成功率下降
+      descriptor_distance_threshold: 0.40    # Lidar-Iris 描述子候选阈值；越小越严格，过小容易 descriptor_no_match
+      knn_candidates: 6                      # 描述子 KNN 候选数量；增大可提高召回，但会增加计算和误候选
+
+      match_mode: 2                          # Lidar-Iris 匹配模式，需与建图时参数一致
+      iris_row: 80                           # Lidar-Iris 图像行数，需与建图描述子一致
+      iris_column: 360                       # Lidar-Iris 图像列数，影响 yaw 列偏移分辨率，需与建图描述子一致
+      n_scan: 4                              # Lidar-Iris 雷达线数配置；MID-360 默认 4，需与建图描述子一致
+
+    # mapping
+    mapping_backend:
+      enable: false                         # 重定位模式关闭在线关键帧/描述子/地图包写入
+
+    global_optmization_enable: false         # 开启分布式 DGS 优化
+    use_between_noise: true                 # 使用 between noise
+    optmization_maximum_iteration: 30       # 最大优化迭代次数
+    use_pcm: false                          # 开启 PCM 一致性校验
+    pcm_threshold: 0.5                      # PCM 置信度
+
+    # downsample
+    descript_leaf_size: 0.1                 # 描述子降采样分辨率
+    map_leaf_size: 0.4                      # 扫描匹配降采样分辨率
+
+    # loop closure
+    intra_robot_loop_closure_enable: false  # 单机闭环
+    inter_robot_loop_closure_enable: false   # 多机闭环
+    descriptor_type: "LidarIris"            # 描述子类型: ScanContext / LidarIris / M2DP
+    knn_candidates: 6                       # KNN 候选数
+    match_mode: 2                           # Iris 匹配模式 (0/1/2)
+    descriptor_distance_threshold: 0.35     # 描述子匹配阈值
+    exclude_recent_frame_num: 50            # 排除最近N帧（避免误匹配）
+    search_radius: 15.0                     # 闭环搜索半径（米）
+    history_keyframe_search_num: 18         # 子地图历史帧数
+    fitness_score_threshold: 0.2            # ICP 匹配得分阈值
+    ransac_maximum_iteration: 2000          # RANSAC 最大迭代
+    ransac_threshold: 0.3                   # RANSAC 阈值
+    ransac_outlier_reject_threshold: 0.3    # RANSAC 外点剔除距离
+
+    # ===== FAST-LIO 前端参数 =====
+    ros__parameters:
+      feature_extract_enable: false  # 是否启用特征提取
+      point_filter_num: 20  # 点云下采样倍数，数值越大点云越稀疏
+      max_iteration: 3  # 最大迭代次数，用于优化算法收敛
+      filter_size_surf: 0.5  # 表面点滤波网格大小（米）
+      filter_size_map: 0.5  # 地图点滤波网格大小（米）
+      cube_side_length: 1000.0  # 地图立方体边长（米）
+      runtime_pos_log_enable: false  # 是否启用运行时位置日志
+    common:
+      lid_topic: "livox/lidar"             # MID-360 默认话题名（绝对路径，避免命名空间前缀）
+      imu_topic: "livox/imu"              # MID-360 内置 IMU 话题名（绝对路径）
+      time_sync_en: false                   # MID-360 硬件同步，无需软件同步
+
+    preprocess:
+      lidar_type: 1              # 1=Livox, 2=Velodyne, 3=Ouster
+      scan_line: 4               # MID-360: 4 线
+      scan_rate: 10              # 扫描频率 10Hz
+      timestamp_unit: 3          # Livox 时间戳单位: 3=纳秒（与原版 FAST-LIO mid360.yaml 一致）
+      blind: 0.2                 # 最小检测距离 0.5m（MID-360 近距有效）
+
+    mapping:
+      acc_cov: 0.1               # 加速度计噪声协方差
+      gyr_cov: 0.1               # 陀螺仪噪声协方差
+      b_acc_cov: 0.0001          # 加速度计偏置协方差
+      b_gyr_cov: 0.0001          # 陀螺仪偏置协方差
+      fov_degree: 360.0          # MID-360 水平视场角 360°
+      det_range: 40.0            # MID-360 最大检测距离 40m
+      extrinsic_est_en: false    # 是否在线估计外参
+      # MID-360 的 IMU 和雷达一体化，外参接近单位阵
+      extrinsic_T: [-0.011, -0.02329, -0.04412]
+      extrinsic_R: [1.0, 0.0, 0.0,
+                     0.0, 1.0, 0.0,
+                     0.0, 0.0, 1.0]
+
+    publish:
+      path_en: true              # 发布轨迹路径
+      scan_publish_en: true      # 发布点云
+      dense_publish_en: false     # 发布稠密点云
+      scan_bodyframe_pub_en: true   # 在 IMU 体坐标系下发布点云，重定位订阅该点云
+
+  # ===== 高频里程计参数 =====
+    high_freq_predict:
+      enable: true
+      max_dt: 0.02
+      max_speed: 1.0
+      max_acc: 5.0
+      velocity_lpf_alpha: 0.35
+      fallback_to_lio_velocity: true
+
+  # ===== z轴高度融合优化参数 =====
+    laser_height_update:
+      enable: true
+      zero_world_z: true
+      use_motion_gate: false
+      zero_window_s: 1.0
+      max_age_s: 0.15
+      cov: 0.004
+      static_cov: 0.000001
+      static_speed_threshold: 0.05
+      static_ref_gate_m: 0.02
+      static_laser_step_gate_m: 0.01
+      min_valid_laser_m: 0.0
+      innovation_gate_m: 0.25
+      max_laser_step_m: 1.00
+      low_speed_threshold: 0.30
+      max_tilt_rad: 3.14
+      scale: 1.0
+
+    pcd_save:
+      pcd_save_en: false         # 是否保存 PCD 文件
+      interval: 100           

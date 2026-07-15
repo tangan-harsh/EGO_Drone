@@ -1,0 +1,7 @@
+<library path="goal_type_panel">
+  <class name="GoalTypePanel"
+         type="GoalTypePanel"
+         base_class_type="rviz_common::Panel">
+    <description>Panel for selecting waypoint type and interrupt mode before sending 2D Nav Goals</description>
+  </class>
+</library>

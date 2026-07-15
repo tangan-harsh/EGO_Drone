@@ -1,0 +1,9 @@
+goods:
+  "GOODS:001":
+    name: "Part A"
+    pickup_height_cm: 30
+    place_height_cm: 25
+  "GOODS:002":
+    name: "Part B"
+    pickup_height_cm: 40
+    place_height_cm: 35

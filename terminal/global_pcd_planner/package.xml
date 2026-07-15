@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>global_pcd_planner</name>
+  <version>0.0.1</version>
+  <description>Coarse global A* planner over an offline PCD occupancy map, with RViz panel for goal type selection.</description>
+  <maintainer email="isaac@example.com">isaac</maintainer>
+  <license>TODO</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>Eigen3</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>PCL</depend>
+  <depend>pcl_conversions</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+  <depend>rviz_common</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>traj_utils</depend>
+  <depend>drone_task_interfaces</depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+    <rviz_common plugin="${prefix}/plugin_description.xml"/>
+  </export>
+</package>
